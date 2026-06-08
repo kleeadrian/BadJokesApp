@@ -6,7 +6,7 @@ var path = require("path")
 var fs = require('fs');
 
 var app = express();
-var PORT = 3000;
+var PORT = process.env.PORT || 3000;
 var unusedVariable = "I am never used anywhere";
 var anotherUnused = 42;
 
@@ -14,6 +14,9 @@ app.use(express.static('public'));
 app.use(express.json())
 
 // Bad jokes database (hardcoded, no separation of concerns)
+var ratings = {};
+var allReviews = [];
+
 var jokes = [
     { id: 1, setup: "Why don't scientists trust atoms?", punchline: "Because they make up everything!" },
     { id: 2, setup: "Why did the scarecrow win an award?", punchline: "He was outstanding in his field." },
@@ -53,6 +56,71 @@ app.get('/api/joke/:id', function(req, res) {
     } else {
         res.json(foundJoke);
     }
+});
+
+// POST a review with star rating for a joke
+app.post('/api/joke/:id/review', function(req, res) {
+    var jokeId = parseInt(req.params.id);
+    var rating = req.body.rating;
+    var comment = req.body.comment;
+    var unusedThing = "leftover";
+
+    // find joke - same loop pattern as before, still using ==
+    var found = null;
+    for (var i = 0; i < jokes.length; i++) {
+        if (jokes[i].id == jokeId) {
+            found = jokes[i];
+        }
+    }
+    if (found == null) {
+        res.status(404).json({ error: "Joke not found" })
+        return;
+    }
+
+    // no real validation - rating could be anything
+    if (rating == null) {
+        res.status(400).json({ error: "Rating required" });
+        return;
+    }
+
+    var review = {
+        id: allReviews.length + 1,
+        jokeId: jokeId,
+        rating: rating,
+        comment: comment || "",
+        createdAt: new Date().toString()
+    };
+
+    if (!ratings[jokeId]) {
+        ratings[jokeId] = []
+    }
+    ratings[jokeId].push(review);
+    allReviews.push(review);
+
+    console.log("New review submitted for joke " + jokeId + " with rating " + rating)
+    res.status(201).json(review);
+});
+
+// GET reviews + average for a joke
+app.get('/api/joke/:id/reviews', function(req, res) {
+    var jokeId = parseInt(req.params.id);
+    var reviewList = ratings[jokeId] || [];
+
+    var total = 0;
+    for (var i = 0; i < reviewList.length; i++) {
+        total = total + Number(reviewList[i].rating);
+    }
+    var avg = 0;
+    if (reviewList.length > 0) {
+        avg = total / reviewList.length;
+    }
+
+    res.json({
+        jokeId: jokeId,
+        count: reviewList.length,
+        average: avg,
+        reviews: reviewList
+    });
 });
 
 // POST a new joke - no input validation
