@@ -38,10 +38,14 @@ Then open http://localhost:3000
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) defines four jobs that run on every push and PR to `main`:
 
-1. **Lint** — runs ESLint, catches the bad code quality issues
+1. **Lint** — runs ESLint in parallel on **Ubuntu, Windows, and macOS** (3-way OS matrix)
 2. **Format check** — runs Prettier, catches formatting drift
 3. **Test** — runs Jest across Node 18 and Node 20 (matrix build)
 4. **Security audit** — runs `npm audit`
+
+The lint job uses a matrix strategy with `fail-fast: false`, so all three OS runners
+spin up concurrently and one failure won't cancel the others — great for showing how
+GitHub Actions parallelizes work across runners.
 
 ## API endpoints
 
