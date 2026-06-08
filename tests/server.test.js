@@ -37,3 +37,57 @@ describe('Bad Jokes API', () => {
         expect(res.body.setup).toBe(newJoke.setup);
     });
 });
+
+describe('Joke Reviews API', () => {
+    test('POST /api/joke/:id/review creates a review with a star rating', async () => {
+        const res = await request(app)
+            .post('/api/joke/2/review')
+            .send({ rating: 4, comment: "Decent groan" })
+            .set('Content-Type', 'application/json');
+        expect(res.statusCode).toBe(201);
+        expect(res.body.jokeId).toBe(2);
+        expect(res.body.rating).toBe(4);
+        expect(res.body.comment).toBe("Decent groan");
+    });
+
+    test('POST /api/joke/:id/review rejects missing rating', async () => {
+        const res = await request(app)
+            .post('/api/joke/2/review')
+            .send({ comment: "no rating" })
+            .set('Content-Type', 'application/json');
+        expect(res.statusCode).toBe(400);
+    });
+
+    test('POST /api/joke/:id/review returns 404 for unknown joke', async () => {
+        const res = await request(app)
+            .post('/api/joke/9999/review')
+            .send({ rating: 5 })
+            .set('Content-Type', 'application/json');
+        expect(res.statusCode).toBe(404);
+    });
+
+    test('GET /api/joke/:id/reviews returns count, average, and list', async () => {
+        await request(app)
+            .post('/api/joke/3/review')
+            .send({ rating: 5 })
+            .set('Content-Type', 'application/json');
+        await request(app)
+            .post('/api/joke/3/review')
+            .send({ rating: 3 })
+            .set('Content-Type', 'application/json');
+
+        const res = await request(app).get('/api/joke/3/reviews');
+        expect(res.statusCode).toBe(200);
+        expect(res.body.jokeId).toBe(3);
+        expect(res.body.count).toBe(2);
+        expect(res.body.average).toBe(4);
+        expect(Array.isArray(res.body.reviews)).toBe(true);
+    });
+
+    test('GET /api/joke/:id/reviews returns empty summary for joke with no reviews', async () => {
+        const res = await request(app).get('/api/joke/10/reviews');
+        expect(res.statusCode).toBe(200);
+        expect(res.body.count).toBe(0);
+        expect(res.body.average).toBe(0);
+    });
+});
