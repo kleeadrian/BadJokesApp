@@ -1,0 +1,23 @@
+{
+    "env": {
+        "browser": true,
+        "node": true,
+        "es2021": true,
+        "jest": true
+    },
+    "extends": "eslint:recommended",
+    "parserOptions": {
+        "ecmaVersion": 2021,
+        "sourceType": "script"
+    },
+    "rules": {
+        "no-unused-vars": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "eqeqeq": "error",
+        "no-console": "warn",
+        "semi": ["error", "always"],
+        "no-empty": "error",
+        "no-undef": "error"
+    }
+}
