@@ -1,6 +1,6 @@
 # Bad Jokes App
 
-A simple Node.js + Express web app that serves bad jokes. Built to demonstrate GitHub Actions CI/CD pipelines.
+A simple Node.js + Express web app that serves bad jokes. Built to demonstrate GitHub Actions CI/CD pipelines
 
 ## What this demo shows
 
