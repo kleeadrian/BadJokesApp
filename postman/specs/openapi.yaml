@@ -1,0 +1,372 @@
+openapi: 3.0.3
+info:
+  title: Bad Jokes API
+  description: >
+    A simple REST API for managing and retrieving bad (dad) jokes.
+    Supports random jokes, full CRUD, category filtering, and keyword search.
+  version: 1.1.0
+  contact:
+    name: Adrian Lee
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+tags:
+  - name: Jokes
+    description: Core joke retrieval and management
+  - name: Search
+    description: Keyword search across jokes
+  - name: Categories
+    description: Category-based filtering
+
+paths:
+  /api/joke:
+    get:
+      tags: [Jokes]
+      summary: Get a random joke
+      operationId: getRandomJoke
+      responses:
+        '200':
+          description: A random joke
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Joke'
+              examples:
+                random:
+                  summary: Example random joke
+                  value:
+                    id: 9
+                    setup: "Why did the coffee file a police report?"
+                    punchline: "It got mugged."
+                    category: food
+
+    post:
+      tags: [Jokes]
+      summary: Create a new joke
+      operationId: createJoke
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JokeInput'
+            examples:
+              basic:
+                summary: Joke without category
+                value:
+                  setup: "Why did the bicycle fall over?"
+                  punchline: "Because it was two-tired!"
+              withCategory:
+                summary: Joke with category
+                value:
+                  setup: "What do you call a bear with no teeth?"
+                  punchline: "A gummy bear!"
+                  category: animals
+      responses:
+        '201':
+          description: Joke created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Joke'
+              examples:
+                created:
+                  summary: Newly created joke
+                  value:
+                    id: 11
+                    setup: "Why did the bicycle fall over?"
+                    punchline: "Because it was two-tired!"
+                    category: general
+
+  /api/jokes:
+    get:
+      tags: [Jokes]
+      summary: Get all jokes
+      operationId: getAllJokes
+      responses:
+        '200':
+          description: Array of all jokes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Joke'
+              examples:
+                all:
+                  summary: All jokes
+                  value:
+                    - id: 1
+                      setup: "Why don't scientists trust atoms?"
+                      punchline: "Because they make up everything!"
+                      category: science
+                    - id: 2
+                      setup: "Why did the scarecrow win an award?"
+                      punchline: "He was outstanding in his field."
+                      category: nature
+
+  /api/joke/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Numeric joke ID
+        schema:
+          type: integer
+          example: 1
+
+    get:
+      tags: [Jokes]
+      summary: Get a specific joke by ID
+      operationId: getJokeById
+      responses:
+        '200':
+          description: The requested joke
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Joke'
+              examples:
+                found:
+                  summary: Joke found
+                  value:
+                    id: 1
+                    setup: "Why don't scientists trust atoms?"
+                    punchline: "Because they make up everything!"
+                    category: science
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Jokes]
+      summary: Update an existing joke
+      operationId: updateJoke
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JokeUpdate'
+            examples:
+              fullUpdate:
+                summary: Full update
+                value:
+                  setup: "Why did the scarecrow get a promotion?"
+                  punchline: "He was outstanding in his field!"
+                  category: nature
+              partialUpdate:
+                summary: Partial update (setup only)
+                value:
+                  setup: "New setup only?"
+      responses:
+        '200':
+          description: Updated joke
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Joke'
+              examples:
+                updated:
+                  summary: Updated joke
+                  value:
+                    id: 2
+                    setup: "Why did the scarecrow get a promotion?"
+                    punchline: "He was outstanding in his field!"
+                    category: nature
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Jokes]
+      summary: Delete a joke by ID
+      operationId: deleteJoke
+      responses:
+        '204':
+          description: Joke deleted successfully (no content)
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/jokes/search:
+    get:
+      tags: [Search]
+      summary: Search jokes by keyword
+      operationId: searchJokes
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search term matched against setup, punchline, and category
+          schema:
+            type: string
+            minLength: 1
+            example: coffee
+      responses:
+        '200':
+          description: Jokes matching the search term
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Joke'
+              examples:
+                results:
+                  summary: Search results for "coffee"
+                  value:
+                    - id: 9
+                      setup: "Why did the coffee file a police report?"
+                      punchline: "It got mugged."
+                      category: food
+                noResults:
+                  summary: No matching jokes
+                  value: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/jokes/categories:
+    get:
+      tags: [Categories]
+      summary: List all joke categories
+      operationId: getCategories
+      responses:
+        '200':
+          description: Distinct list of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              examples:
+                categories:
+                  summary: All categories
+                  value: [science, nature, food, school, vehicles, general]
+
+  /api/jokes/category/{category}:
+    get:
+      tags: [Categories]
+      summary: Get a random joke from a specific category
+      operationId: getJokeByCategory
+      parameters:
+        - name: category
+          in: path
+          required: true
+          description: Category name (case-insensitive)
+          schema:
+            type: string
+            example: food
+      responses:
+        '200':
+          description: A random joke from the given category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Joke'
+              examples:
+                foodJoke:
+                  summary: A food joke
+                  value:
+                    id: 3
+                    setup: "Why don't eggs tell jokes?"
+                    punchline: "They'd crack each other up."
+                    category: food
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    Joke:
+      type: object
+      required: [id, setup, punchline, category]
+      properties:
+        id:
+          type: integer
+          description: Unique joke identifier
+          example: 1
+        setup:
+          type: string
+          description: The joke setup / question
+          example: "Why don't scientists trust atoms?"
+        punchline:
+          type: string
+          description: The joke punchline / answer
+          example: "Because they make up everything!"
+        category:
+          type: string
+          description: Thematic category of the joke
+          example: science
+
+    JokeInput:
+      type: object
+      required: [setup, punchline]
+      properties:
+        setup:
+          type: string
+          description: The joke setup / question
+          example: "Why did the bicycle fall over?"
+        punchline:
+          type: string
+          description: The joke punchline / answer
+          example: "Because it was two-tired!"
+        category:
+          type: string
+          description: Thematic category (defaults to "general" if omitted)
+          example: vehicles
+
+    JokeUpdate:
+      type: object
+      description: At least one field is required
+      properties:
+        setup:
+          type: string
+          description: Updated setup
+          example: "New setup?"
+        punchline:
+          type: string
+          description: Updated punchline
+          example: "New punchline!"
+        category:
+          type: string
+          description: Updated category
+          example: general
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Human-readable error message
+          example: "Joke not found"
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              value:
+                error: "Joke not found"
+
+    BadRequest:
+      description: Invalid request parameters or body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missingQuery:
+              summary: Missing query parameter
+              value:
+                error: "Query parameter 'q' is required"
+            noFields:
+              summary: No update fields provided
+              value:
+                error: "At least one of setup, punchline, or category is required"
